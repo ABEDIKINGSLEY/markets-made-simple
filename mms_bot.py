@@ -245,12 +245,31 @@ def get_bitcoin():
 
 
 def get_brent():
-    r = http("GET", "https://stooq.com/q/d/l/", params={"s": "cb.f", "i": "d"}, headers=UA)
-    rows = [x for x in csv.DictReader(io.StringIO(r.text)) if num(x.get("Close"))]
-    if len(rows) < 2: raise RuntimeError("no Brent data")
-    last, prev = num(rows[-1]["Close"]), num(rows[-2]["Close"])
-    if not 20 < last < 250: raise RuntimeError("Brent value out of range: %s" % last)
-    return last, (last / prev - 1) * 100, rows[-1]["Date"]
+    """Brent crude: Yahoo Finance chart (BZ=F) first, Stooq as backup."""
+    errs = []
+    try:
+        r = http("GET", "https://query1.finance.yahoo.com/v8/finance/chart/BZ=F",
+                 params={"range": "10d", "interval": "1d"}, headers={"User-Agent": "Mozilla/5.0"})
+        res = r.json()["chart"]["result"][0]
+        closes = [c for c in res["indicators"]["quote"][0]["close"] if c]
+        ts = [t for t, c in zip(res["timestamp"], res["indicators"]["quote"][0]["close"]) if c]
+        if len(closes) >= 2 and 20 < closes[-1] < 250:
+            d = datetime.fromtimestamp(ts[-1], timezone.utc).strftime("%Y-%m-%d")
+            return closes[-1], (closes[-1] / closes[-2] - 1) * 100, d
+        errs.append("Yahoo: not enough data")
+    except Exception as e:
+        errs.append("Yahoo: %s" % e)
+    try:
+        r = http("GET", "https://stooq.com/q/d/l/", params={"s": "cb.f", "i": "d"}, headers=UA)
+        rows = [x for x in csv.DictReader(io.StringIO(r.text)) if num(x.get("Close"))]
+        if len(rows) >= 2:
+            last, prev = num(rows[-1]["Close"]), num(rows[-2]["Close"])
+            if 20 < last < 250:
+                return last, (last / prev - 1) * 100, rows[-1]["Date"]
+        errs.append("Stooq: no data")
+    except Exception as e:
+        errs.append("Stooq: %s" % e)
+    raise RuntimeError("; ".join(errs))
 
 
 # ------------------------------------------------------------------ git (images must be public for Buffer)
@@ -261,6 +280,10 @@ def git(*args):
 def commit_and_push(msg):
     if NO_GIT: return "local"
     git("config", "user.name", "markets-bot"); git("config", "user.email", "markets-bot@users.noreply.github.com")
+    os.makedirs(POSTS_DIR, exist_ok=True)
+    keep = os.path.join(POSTS_DIR, ".gitkeep")
+    if not os.path.exists(keep):
+        open(keep, "w").close()
     git("add", "-A", "posts", "state.json")
     if subprocess.run(["git", "diff", "--cached", "--quiet"], cwd=HERE).returncode != 0:
         git("commit", "-m", msg)
@@ -413,7 +436,7 @@ def build_morning(st, path):
         p, c, dt = get_brent()
         rows.append({"name": "Brent oil", "desc": "US$ per barrel · " + short_date(dt), "value": "${:,.2f}".format(p),
                      "change": fmt_pct(c, 1), "good": c >= 0})
-        srcs.append("Stooq"); cap.append("Brent: ${:,.2f}".format(p))
+        srcs.append("Yahoo Finance"); cap.append("Brent: ${:,.2f}".format(p))
     except Exception as e:
         log("brent failed:", e)
     if len(rows) < 2:
