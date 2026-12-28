@@ -1,0 +1,680 @@
+[
+ {
+  "title": "T-bills: 17.72% = 21.5%?",
+  "subtitle": "Why the headline rate understates what you earn",
+  "body": "T-bills are sold at a discount. You pay less than ₦1m today and get the full ₦1m back at maturity. Your gain is measured on the smaller amount you paid, so the real return is higher than the headline rate.",
+  "rows": [
+   [
+    "You pay today",
+    "₦823,285"
+   ],
+   [
+    "You receive in 364 days",
+    "₦1,000,000"
+   ],
+   [
+    "Your gain",
+    "₦176,715"
+   ],
+   [
+    "Gain ÷ what you paid (yearly)",
+    "≈ 21.5%"
+   ]
+  ],
+  "takeaway": "When comparing T-bills with a fixed deposit, compare the true yield, not the headline rate.",
+  "rows_title": "Worked example · 1-year bill at 17.72%",
+  "source": "Rate: CBN auction, 23 Dec 2026",
+  "highlight_last": true
+ },
+ {
+  "title": "What is the NGX ASI?",
+  "subtitle": "The one number that sums up the Nigerian stock market",
+  "body": "The All-Share Index (ASI) tracks the prices of all shares listed on the main boards of the Nigerian Exchange. When most big companies' share prices rise, the ASI rises. When they fall, it falls.",
+  "rows": [
+   [
+    "ASI yesterday",
+    "200,000"
+   ],
+   [
+    "ASI today",
+    "202,000"
+   ],
+   [
+    "Change",
+    "+1.0%"
+   ]
+  ],
+  "takeaway": "The ASI tells you the mood of the whole market. A single stock can still move the other way.",
+  "rows_title": "Example",
+  "source": "",
+  "highlight_last": true
+ },
+ {
+  "title": "Dividend yield",
+  "subtitle": "How much cash a share pays you each year",
+  "body": "Dividend yield is the yearly dividend divided by the share price. It shows the cash return you get just for holding the share, before any price change.",
+  "rows": [
+   [
+    "Share price",
+    "₦50.00"
+   ],
+   [
+    "Dividend per share (yearly)",
+    "₦4.00"
+   ],
+   [
+    "Dividend yield",
+    "8.0%"
+   ]
+  ],
+  "takeaway": "A very high yield can be a warning sign: check whether the company can keep paying it.",
+  "rows_title": "Example",
+  "source": "",
+  "highlight_last": true
+ },
+ {
+  "title": "The P/E ratio",
+  "subtitle": "How many years of profit you pay for",
+  "body": "The price-to-earnings (P/E) ratio is the share price divided by earnings per share (EPS). It shows how much investors pay for each ₦1 of yearly profit.",
+  "rows": [
+   [
+    "Share price",
+    "₦100"
+   ],
+   [
+    "Earnings per share",
+    "₦10"
+   ],
+   [
+    "P/E ratio",
+    "10x"
+   ]
+  ],
+  "takeaway": "A low P/E can mean a bargain or a business in trouble. Compare it with similar companies.",
+  "rows_title": "Example",
+  "source": "",
+  "highlight_last": true
+ },
+ {
+  "title": "The power of compounding",
+  "subtitle": "Why time is an investor's best friend",
+  "body": "Compounding means earning returns on your past returns, not just on your original money. The longer you leave it, the faster it grows.",
+  "rows": [
+   [
+    "You invest once",
+    "₦100,000"
+   ],
+   [
+    "Yearly return",
+    "15%"
+   ],
+   [
+    "Years left untouched",
+    "10"
+   ],
+   [
+    "Value after 10 years",
+    "≈ ₦404,556"
+   ]
+  ],
+  "takeaway": "Start early, even with small amounts. Time does a lot of the heavy lifting.",
+  "rows_title": "Example",
+  "source": "",
+  "highlight_last": true
+ },
+ {
+  "title": "Real return vs inflation",
+  "subtitle": "Your money must grow faster than prices",
+  "body": "Your real return is what is left after inflation. If prices rise almost as fast as your investment, your buying power barely grows.",
+  "rows": [
+   [
+    "Investment return",
+    "20%"
+   ],
+   [
+    "Inflation",
+    "15%"
+   ],
+   [
+    "Real return",
+    "≈ 4.3%"
+   ]
+  ],
+  "takeaway": "Always ask: am I beating inflation? That is the true measure of growth.",
+  "rows_title": "Example",
+  "source": "",
+  "highlight_last": true
+ },
+ {
+  "title": "Market capitalisation",
+  "subtitle": "How the market values a whole company",
+  "body": "Market cap is the share price multiplied by the number of shares the company has issued. It tells you what the whole company is worth on the stock market today.",
+  "rows": [
+   [
+    "Shares issued",
+    "2 billion"
+   ],
+   [
+    "Share price",
+    "₦45"
+   ],
+   [
+    "Market cap",
+    "₦90 billion"
+   ]
+  ],
+  "takeaway": "Compare companies by market cap, not share price. A ₦2 share is not automatically 'cheap'.",
+  "rows_title": "Example",
+  "source": "",
+  "highlight_last": true
+ },
+ {
+  "title": "Diversification",
+  "subtitle": "Don't put all your eggs in one basket",
+  "body": "Spreading money across several investments limits the damage when one goes wrong. One bad stock hurts far less when it is only part of what you own.",
+  "rows": [
+   [
+    "Money split equally across",
+    "5 stocks"
+   ],
+   [
+    "One stock falls",
+    "−50%"
+   ],
+   [
+    "Others unchanged, your total falls",
+    "−10%"
+   ]
+  ],
+  "takeaway": "Spread across companies, sectors and asset types such as stocks, T-bills and bonds.",
+  "rows_title": "Example",
+  "source": "",
+  "highlight_last": true
+ },
+ {
+  "title": "The Rule of 72",
+  "subtitle": "A quick way to see how fast money doubles",
+  "body": "Divide 72 by the yearly return to estimate how many years it takes your money to double. It is a shortcut, not an exact formula, but it is close for typical rates.",
+  "rows": [
+   [
+    "Yearly return",
+    "18%"
+   ],
+   [
+    "72 ÷ 18",
+    "4"
+   ],
+   [
+    "Money doubles in about",
+    "4 years"
+   ]
+  ],
+  "takeaway": "It works for inflation too: at 24% inflation, prices double in about 3 years.",
+  "rows_title": "Example",
+  "source": "",
+  "highlight_last": true
+ },
+ {
+  "title": "Bull and bear markets",
+  "subtitle": "What the animal names mean",
+  "body": "A bull market is a long period of rising prices. A bear market is a long period of falling prices. A drop of 20% or more from a recent high is commonly called a bear market.",
+  "rows": [
+   [
+    "Bull market",
+    "Prices rising, confidence high"
+   ],
+   [
+    "Bear market",
+    "Prices falling, fear high"
+   ]
+  ],
+  "takeaway": "Both always end. Long-term investors plan for both instead of panicking in either.",
+  "rows_title": "In short",
+  "source": "",
+  "highlight_last": false
+ },
+ {
+  "title": "The ex-dividend date",
+  "subtitle": "The date that decides who gets the dividend",
+  "body": "To receive a dividend, you must own the shares before the ex-dividend date. If you buy on or after that date, the dividend goes to the seller instead.",
+  "rows": [
+   [
+    "Buy before the ex-date",
+    "You get the dividend"
+   ],
+   [
+    "Buy on or after the ex-date",
+    "The seller gets it"
+   ]
+  ],
+  "takeaway": "Share prices often drop by about the dividend amount on the ex-date, so timing alone is no free lunch.",
+  "rows_title": "In short",
+  "source": "",
+  "highlight_last": false
+ },
+ {
+  "title": "Earnings per share",
+  "subtitle": "A company's profit, per share you own",
+  "body": "Earnings per share (EPS) is the company's profit after tax divided by the number of shares. Rising EPS over several years is a sign of a growing business.",
+  "rows": [
+   [
+    "Profit after tax",
+    "₦20 billion"
+   ],
+   [
+    "Shares issued",
+    "4 billion"
+   ],
+   [
+    "EPS",
+    "₦5.00"
+   ]
+  ],
+  "takeaway": "Look at the EPS trend over several years, not just one good or bad year.",
+  "rows_title": "Example",
+  "source": "",
+  "highlight_last": true
+ },
+ {
+  "title": "Total return",
+  "subtitle": "Price gain plus dividends",
+  "body": "Your total return combines what you made from the share price moving and the dividends you received. Looking only at the price misses part of the picture.",
+  "rows": [
+   [
+    "Bought at",
+    "₦100"
+   ],
+   [
+    "Sold at",
+    "₦110"
+   ],
+   [
+    "Dividends received",
+    "₦6"
+   ],
+   [
+    "Total return",
+    "16%"
+   ]
+  ],
+  "takeaway": "Judge an investment by its total return, especially for dividend-paying shares.",
+  "rows_title": "Example",
+  "source": "",
+  "highlight_last": true
+ },
+ {
+  "title": "FGN bonds and coupons",
+  "subtitle": "Lending to government for a fixed income",
+  "body": "When you buy an FGN bond, you lend money to the Federal Government. In return you receive fixed interest payments, called coupons, every six months, and your money back at maturity.",
+  "rows": [
+   [
+    "Amount invested",
+    "₦1,000,000"
+   ],
+   [
+    "Coupon rate",
+    "15% a year"
+   ],
+   [
+    "Paid every six months",
+    "₦75,000"
+   ]
+  ],
+  "takeaway": "Bonds suit people who want steady, predictable income. Prices can still move if you sell early.",
+  "rows_title": "Example",
+  "source": "",
+  "highlight_last": true
+ },
+ {
+  "title": "Currency risk",
+  "subtitle": "Your naira return measured in dollars",
+  "body": "If the naira weakens, a naira investment buys fewer dollars. So a good naira return can shrink when measured in dollars.",
+  "rows": [
+   [
+    "Naira investment return",
+    "+20%"
+   ],
+   [
+    "Naira weakens against the $",
+    "10%"
+   ],
+   [
+    "Return in dollar terms",
+    "≈ +9.1%"
+   ]
+  ],
+  "takeaway": "If you have dollar goals, such as school fees abroad, think about returns in dollars too.",
+  "rows_title": "Example",
+  "source": "",
+  "highlight_last": true
+ },
+ {
+  "title": "Cost averaging",
+  "subtitle": "Investing the same amount every month",
+  "body": "Cost averaging means investing a fixed amount regularly, whatever the price. You automatically buy more units when prices are low and fewer when they are high.",
+  "rows": [
+   [
+    "₦50,000 each month at prices",
+    "₦10, ₦8, ₦12.50"
+   ],
+   [
+    "Units bought",
+    "15,250"
+   ],
+   [
+    "Your average cost",
+    "₦9.84"
+   ]
+  ],
+  "takeaway": "It removes the stress of timing the market and builds a steady habit.",
+  "rows_title": "Example",
+  "source": "",
+  "highlight_last": true
+ },
+ {
+  "title": "Volume and liquidity",
+  "subtitle": "Can you sell when you want to?",
+  "body": "Volume is how many shares changed hands today. A liquid stock trades a lot, so you can buy or sell easily. An illiquid stock may have few buyers when you want to sell.",
+  "rows": [
+   [
+    "High volume",
+    "Easy to buy and sell"
+   ],
+   [
+    "Low volume",
+    "Prices can jump; exits are harder"
+   ]
+  ],
+  "takeaway": "Before buying, check that a stock trades regularly, not just on one exciting day.",
+  "rows_title": "In short",
+  "source": "",
+  "highlight_last": false
+ },
+ {
+  "title": "NGX daily price limit",
+  "subtitle": "Why top gainers often stop at 10%",
+  "body": "The Nigerian Exchange limits how far most share prices can move in a single day. That is why the top gainers and losers list often shows moves of about 10%.",
+  "rows": [
+   [
+    "Big price jump",
+    "Capped for the day"
+   ],
+   [
+    "Shows on the list as",
+    "about +10%"
+   ]
+  ],
+  "takeaway": "A stock hitting the limit only tells you about one day. Check the reasons behind the move.",
+  "rows_title": "In short",
+  "source": "",
+  "highlight_last": false
+ },
+ {
+  "title": "Cheap share price ≠ cheap",
+  "subtitle": "Why a ₦2 share isn't a bargain by default",
+  "body": "A low share price does not make a company good value. What matters is the price compared with the company's profits, assets and prospects.",
+  "rows": [
+   [
+    "Share A",
+    "₦2, but losing money"
+   ],
+   [
+    "Share B",
+    "₦200, P/E of 8"
+   ]
+  ],
+  "takeaway": "Judge value with ratios like P/E and dividend yield, not the price tag.",
+  "rows_title": "In short",
+  "source": "",
+  "highlight_last": false
+ },
+ {
+  "title": "Emergency fund first",
+  "subtitle": "Protect yourself before you invest",
+  "body": "Keep 3 to 6 months of living costs in safe, easy-to-reach savings before investing in shares. Then you will not be forced to sell investments at a bad time.",
+  "rows": [
+   [
+    "Monthly living costs",
+    "₦200,000"
+   ],
+   [
+    "Months to cover",
+    "6"
+   ],
+   [
+    "Emergency fund target",
+    "₦1,200,000"
+   ]
+  ],
+  "takeaway": "An emergency fund lets your investments stay invested when life happens.",
+  "rows_title": "Example",
+  "source": "",
+  "highlight_last": true
+ },
+ {
+  "title": "Risk and return",
+  "subtitle": "Higher returns come with higher risk",
+  "body": "Investments that can earn more usually carry more risk of loss. Safer options such as T-bills pay a steadier return; shares can earn more over time but can also fall.",
+  "rows": [
+   [
+    "Lower risk",
+    "T-bills, money market funds"
+   ],
+   [
+    "Medium risk",
+    "Bonds, balanced funds"
+   ],
+   [
+    "Higher risk",
+    "Shares, crypto"
+   ]
+  ],
+  "takeaway": "Match your investments to how long you can leave the money and how much loss you can handle.",
+  "rows_title": "From lower to higher risk",
+  "source": "",
+  "highlight_last": false
+ },
+ {
+  "title": "How to buy NGX shares",
+  "subtitle": "The basic steps for a new investor",
+  "body": "To buy shares on the Nigerian Exchange, you open an account with an SEC-registered stockbroker. They set up your CSCS account, which holds your shares electronically.",
+  "rows": [
+   [
+    "Step 1",
+    "Choose an SEC-registered broker"
+   ],
+   [
+    "Step 2",
+    "Open your accounts"
+   ],
+   [
+    "Step 3",
+    "Fund it and place your order"
+   ]
+  ],
+  "takeaway": "Always check that a broker or platform is registered with the SEC before sending money.",
+  "rows_title": "Getting started",
+  "source": "",
+  "highlight_last": false
+ },
+ {
+  "title": "Spotting investment scams",
+  "subtitle": "Red flags that should stop you",
+  "body": "Scams often promise guaranteed high returns, pressure you to act fast, or pay early investors with money from new ones. The SEC warns Nigerians to verify registration before investing.",
+  "rows": [
+   [
+    "\"Guaranteed\" high returns",
+    "Red flag"
+   ],
+   [
+    "Pressure to pay now",
+    "Red flag"
+   ],
+   [
+    "Not SEC-registered",
+    "Red flag"
+   ]
+  ],
+  "takeaway": "If it sounds too good to be true, it almost certainly is. Verify first, invest later.",
+  "rows_title": "Watch out for",
+  "source": "",
+  "highlight_last": false
+ },
+ {
+  "title": "Mutual funds",
+  "subtitle": "Investing together with expert management",
+  "body": "A mutual fund pools money from many investors and a licensed fund manager invests it for them. It is an easy way to get diversification with a small amount.",
+  "rows": [
+   [
+    "Money market fund",
+    "Short-term, lower risk"
+   ],
+   [
+    "Bond fund",
+    "Fixed income"
+   ],
+   [
+    "Equity fund",
+    "Shares, higher risk"
+   ]
+  ],
+  "takeaway": "Read the fund's fees and past performance, and check it is SEC-registered.",
+  "rows_title": "Common types",
+  "source": "",
+  "highlight_last": false
+ },
+ {
+  "title": "Monthly investing adds up",
+  "subtitle": "Small, regular amounts grow big",
+  "body": "Investing a fixed amount every month, and letting it compound, can build a large sum over time, even if each payment feels small.",
+  "rows": [
+   [
+    "Invested each month",
+    "₦20,000"
+   ],
+   [
+    "Yearly return",
+    "15%"
+   ],
+   [
+    "Period",
+    "10 years"
+   ],
+   [
+    "Value at the end",
+    "≈ ₦5.57m"
+   ]
+  ],
+  "takeaway": "Consistency matters more than the size of each payment. Total paid in: ₦2.4m.",
+  "rows_title": "Example",
+  "source": "",
+  "highlight_last": true
+ },
+ {
+  "title": "Interest rates and stocks",
+  "subtitle": "Why rate rises can cool the stock market",
+  "body": "When T-bill and bond yields rise, some investors move money from shares into these safer options. When yields fall, shares often look more attractive again.",
+  "rows": [
+   [
+    "Yields rise",
+    "Safer assets more attractive"
+   ],
+   [
+    "Yields fall",
+    "Shares more attractive"
+   ]
+  ],
+  "takeaway": "Watch T-bill rates as well as the ASI. They often move the same story from two sides.",
+  "rows_title": "In short",
+  "source": "",
+  "highlight_last": false
+ },
+ {
+  "title": "Bonus shares",
+  "subtitle": "Extra shares, but not extra value",
+  "body": "A bonus issue gives shareholders free extra shares. The share price usually adjusts down, so the total value of what you hold stays about the same on the day.",
+  "rows": [
+   [
+    "You own",
+    "100 shares at ₦60"
+   ],
+   [
+    "Bonus: 1 for every 5",
+    "120 shares"
+   ],
+   [
+    "Price adjusts to about",
+    "₦50"
+   ]
+  ],
+  "takeaway": "Bonus shares are a reshuffle, not free money. Value comes from the business growing.",
+  "rows_title": "Example",
+  "source": "",
+  "highlight_last": true
+ },
+ {
+  "title": "Rights issues",
+  "subtitle": "An offer to existing shareholders",
+  "body": "In a rights issue, a company offers new shares to existing shareholders, usually at a discount, to raise money. You can take them up, sell the rights, or let them lapse.",
+  "rows": [
+   [
+    "You own",
+    "1,000 shares"
+   ],
+   [
+    "Offer: 1 new for every 5 held",
+    "200 new shares"
+   ]
+  ],
+  "takeaway": "Find out what the money will be used for before deciding to take up your rights.",
+  "rows_title": "Example",
+  "source": "",
+  "highlight_last": true
+ },
+ {
+  "title": "Price-to-book ratio",
+  "subtitle": "Price compared with what the company owns",
+  "body": "Book value is a company's assets minus its debts. The price-to-book (P/B) ratio compares the share price with book value per share. It is often used for banks.",
+  "rows": [
+   [
+    "Book value per share",
+    "₦20"
+   ],
+   [
+    "Share price",
+    "₦30"
+   ],
+   [
+    "P/B ratio",
+    "1.5x"
+   ]
+  ],
+  "takeaway": "A P/B below 1 can mean the market is pessimistic. Find out why before buying.",
+  "rows_title": "Example",
+  "source": "",
+  "highlight_last": true
+ },
+ {
+  "title": "Payout ratio",
+  "subtitle": "How much profit is paid as dividends",
+  "body": "The payout ratio is dividends per share divided by earnings per share. It shows what share of profit the company returns to shareholders and what it keeps to grow.",
+  "rows": [
+   [
+    "Earnings per share",
+    "₦10"
+   ],
+   [
+    "Dividend per share",
+    "₦6"
+   ],
+   [
+    "Payout ratio",
+    "60%"
+   ]
+  ],
+  "takeaway": "A payout ratio above 100% means paying out more than it earns, which may not last.",
+  "rows_title": "Example",
+  "source": "",
+  "highlight_last": true
+ }
+]
