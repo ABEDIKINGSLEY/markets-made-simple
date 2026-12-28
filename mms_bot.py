@@ -175,8 +175,8 @@ def movers(companies):
     return [f(c) for c in g], [f(c) for c in l]
 
 
-def get_naira():
-    """Official USD rate in naira from NGN Market /forex/current (tolerant parser)."""
+def get_naira_ngn():
+    """USD rate from NGN Market /forex/current (tolerant parser). May not be the official rate."""
     d, _ = ngn("/forex/current")
     keys = ("official", "cbn", "nfem", "central", "mid", "rate", "value", "price", "sell", "selling", "buy")
 
@@ -205,6 +205,36 @@ def get_naira():
         if v and 300 < v < 10000:
             return v
     raise RuntimeError("could not find USD/NGN in /forex/current")
+
+
+def get_naira_cbn():
+    """Official CBN rate via Frankfurter (free, no key): returns (rate, date)."""
+    r = http("GET", "https://api.frankfurter.dev/v2/providers/cbn/rate/usd/ngn", headers=UA)
+    d = r.json()
+    rate = num(d.get("rate"))
+    if not rate or not 300 < rate < 10000:
+        raise RuntimeError("CBN rate missing or out of range: %s" % d)
+    return rate, str(d.get("date", ""))[:10]
+
+
+def get_naira(st, alerts):
+    """Verified naira rate. Official CBN figure first; cross-checked against NGN Market and yesterday."""
+    cbn = ngnm = None
+    try: cbn = get_naira_cbn()
+    except Exception as e: alerts.append("Naira: CBN source failed (%s)" % e)
+    try: ngnm = get_naira_ngn()
+    except Exception as e: log("NGN Market forex failed:", e)
+    last = (st.get("naira") or {}).get("rate")
+    if cbn:
+        rate, dt = cbn
+        if ngnm and abs(ngnm / rate - 1) > 0.015:
+            log("note: NGN Market forex %.2f differs from CBN %.2f (different rate type); using CBN" % (ngnm, rate))
+        if last and abs(rate / last - 1) > 0.05:
+            alerts.append("Naira: CBN rate ₦%.2f moved over 5%% from last ₦%.2f, row skipped. Please check." % (rate, last))
+            return None
+        return rate, dt, "CBN"
+    alerts.append("Naira row skipped: the official CBN rate was not available today.")
+    return None
 
 
 def get_tbill(st):
@@ -398,27 +428,32 @@ def tg_photo(path, caption=""):
 
 
 # ------------------------------------------------------------------ builders
-def build_morning(st, path):
+def build_morning(st, path, alerts):
     d = now(); rows = []; srcs = []; cap = []
     try:
         s = get_snapshot()
-        rows.append({"name": "NGX ASI", "desc": "All-Share Index · " + short_date(s["date"]),
-                     "value": "{:,.0f}".format(s["asi"]), "change": fmt_pct(s["pct"]), "good": (s["pct"] or 0) >= 0})
-        srcs.append("NGX"); cap.append("NGX ASI: {:,.0f} ({})".format(s["asi"], fmt_pct(s["pct"])))
+        age = (d.date() - datetime.strptime(s["date"], "%Y-%m-%d").date()).days
+        if age > 7:
+            alerts.append("NGX row skipped: latest data is %s days old (%s)." % (age, s["date"]))
+        elif s["pct"] is not None and abs(s["pct"]) > 8:
+            alerts.append("NGX row skipped: ASI change %.2f%% looks abnormal. Please check." % s["pct"])
+        else:
+            rows.append({"name": "NGX ASI", "desc": "All-Share Index · " + short_date(s["date"]),
+                         "value": "{:,.0f}".format(s["asi"]), "change": fmt_pct(s["pct"]), "good": (s["pct"] or 0) >= 0})
+            srcs.append("NGX"); cap.append("NGX ASI: {:,.0f} ({})".format(s["asi"], fmt_pct(s["pct"])))
     except Exception as e:
-        log("snapshot failed:", e)
-    try:
-        rate = get_naira(); today = d.strftime("%Y-%m-%d")
+        alerts.append("NGX row skipped: %s" % e)
+    nv = get_naira(st, alerts)
+    if nv:
+        rate, dt, _ = nv
         n = st.get("naira") or {}
-        if n.get("date") != today:
+        if n.get("date") != dt:
             if n.get("rate"): n["prev"] = n["rate"]
-            n.update({"rate": rate, "date": today}); st["naira"] = n
+            n.update({"rate": rate, "date": dt}); st["naira"] = n
         prev = n.get("prev"); pct = (rate / prev - 1) * 100 if prev else None
-        rows.append({"name": "Naira", "desc": "₦ per US$ (official)", "value": "₦{:,.2f}".format(rate),
+        rows.append({"name": "Naira", "desc": "₦ per US$ (CBN official) · " + short_date(dt), "value": "₦{:,.2f}".format(rate),
                      "change": fmt_pct(pct) if pct is not None else "—", "good": (None if pct is None or abs(pct) < 0.005 else pct < 0)})
-        srcs.append("CBN rate via NGN Market"); cap.append("Naira: ₦{:,.2f}/$".format(rate))
-    except Exception as e:
-        log("naira failed:", e)
+        srcs.append("CBN"); cap.append("Naira: ₦{:,.2f}/$".format(rate))
     t = get_tbill(st)
     if t:
         ch = "%+.2f pts" % (t["rate"] - t["prev"]) if t.get("prev") else "latest"
@@ -427,20 +462,26 @@ def build_morning(st, path):
         srcs.append("CBN auction"); cap.append("1-yr T-bill: %.2f%%" % t["rate"])
     try:
         p, c = get_bitcoin()
-        rows.append({"name": "Bitcoin", "desc": "US$ · 24-hour change", "value": "${:,.0f}".format(p),
-                     "change": fmt_pct(c, 1), "good": c >= 0})
-        srcs.append("CoinGecko"); cap.append("Bitcoin: ${:,.0f}".format(p))
+        if abs(c) > 25:
+            alerts.append("Bitcoin row skipped: 24h change %.1f%% looks abnormal." % c)
+        else:
+            rows.append({"name": "Bitcoin", "desc": "US$ · 24-hour change", "value": "${:,.0f}".format(p),
+                         "change": fmt_pct(c, 1), "good": c >= 0})
+            srcs.append("CoinGecko"); cap.append("Bitcoin: ${:,.0f}".format(p))
     except Exception as e:
         log("bitcoin failed:", e)
     try:
         p, c, dt = get_brent()
-        rows.append({"name": "Brent oil", "desc": "US$ per barrel · " + short_date(dt), "value": "${:,.2f}".format(p),
-                     "change": fmt_pct(c, 1), "good": c >= 0})
-        srcs.append("Yahoo Finance"); cap.append("Brent: ${:,.2f}".format(p))
+        if abs(c) > 12:
+            alerts.append("Oil row skipped: daily change %.1f%% looks abnormal." % c)
+        else:
+            rows.append({"name": "Brent oil", "desc": "US$ per barrel · " + short_date(dt), "value": "${:,.2f}".format(p),
+                         "change": fmt_pct(c, 1), "good": c >= 0})
+            srcs.append("Yahoo Finance"); cap.append("Brent: ${:,.2f}".format(p))
     except Exception as e:
         log("brent failed:", e)
-    if len(rows) < 2:
-        raise RuntimeError("Too little market data to make the Morning Market Card")
+    if len(rows) < 3:
+        raise RuntimeError("Too little verified market data for the Morning Market Card (%d rows). %s" % (len(rows), " | ".join(alerts)))
     render.morning_card(path, date_label(d), rows, "Sources: " + ", ".join(srcs) + ".")
     text = "Morning Market Card · %s\n\n%s\n\n#NGX #Naira #NigerianStocks" % (d.strftime("%a %-d %b"), "\n".join(cap))
     return text[:280]
@@ -457,7 +498,14 @@ def build_lesson(st, path):
 
 def build_close(path):
     s = get_snapshot()
+    if s["asi"] is None or not 10000 < s["asi"] < 10000000:
+        raise RuntimeError("ASI value looks wrong: %s" % s["asi"])
+    if s["pct"] is not None and abs(s["pct"]) > 8:
+        raise RuntimeError("ASI change %.2f%% looks abnormal; close card held back for you to check" % s["pct"])
     g, l = movers(get_companies())
+    # NGX caps most daily moves at about 10%; anything far beyond that is bad data
+    g = [x for x in g if num(x[2]) is not None and num(x[2]) <= 11]
+    l = [x for x in l if num(x[2]) is not None and num(x[2]) >= -11]
     d = datetime.strptime(s["date"], "%Y-%m-%d")
     adv = s["adv"] if s["adv"] is not None else len(g)
     dec = s["dec"] if s["dec"] is not None else len(l)
@@ -492,12 +540,13 @@ def mode_morning(st):
     if not FORCE and not is_weekday(): log("weekend: nothing to post"); return
     tidy_posts(); stamp = now().strftime("%Y-%m-%d")
     if FORCE or not done_today(st, "morning"):
-        p = os.path.join(POSTS_DIR, stamp + "-morning.png")
-        text = build_morning(st, p)
+        p = os.path.join(POSTS_DIR, stamp + "-morning.png"); alerts = []
+        text = build_morning(st, p, alerts)
         post = buffer_schedule(st, text, p, at(*POST_TIMES["morning"]))
         mark(st, "morning"); save_state(st)
         log("morning card scheduled", post)
-        tg_photo(p, "✅ Scheduled for %s on X\n\n%s" % (post.get("dueAt", ""), text))
+        note = ("\n\n⚠️ " + "\n⚠️ ".join(alerts)) if alerts else ""
+        tg_photo(p, "✅ Morning card goes out at 7:30am. Wrong? Delete it in Buffer → Queue before then.%s\n\n%s" % (note, text))
     if FORCE or not done_today(st, "lesson"):
         p = os.path.join(POSTS_DIR, stamp + "-lesson.png")
         text, i = build_lesson(st, p)
@@ -525,7 +574,7 @@ def mode_close(st):
     post = buffer_schedule(st, text, p, at(*POST_TIMES["close"]))
     mark(st, "close"); save_state(st); commit_and_push("state %s close" % stamp)
     log("close card scheduled", post)
-    tg_photo(p, "✅ Market Close Card scheduled\n\n" + text)
+    tg_photo(p, "✅ Market Close Card goes out at 4:30pm. Wrong? Delete it in Buffer → Queue before then.\n\n" + text)
 
 
 def headlines(limit=6):
@@ -572,7 +621,8 @@ def mode_preview(st):
     import tempfile
     tdir = tempfile.mkdtemp(); stamp = now().strftime("%Y-%m-%d")
     tmp = json.loads(json.dumps(st))
-    a = os.path.join(tdir, "preview-morning.png"); t1 = build_morning(tmp, a); tg_photo(a, "PREVIEW (not posted)\n\n" + t1)
+    a = os.path.join(tdir, "preview-morning.png"); al = []; t1 = build_morning(tmp, a, al)
+    tg_photo(a, "PREVIEW (not posted)" + (("\n⚠️ " + "\n⚠️ ".join(al)) if al else "") + "\n\n" + t1)
     b = os.path.join(tdir, "preview-lesson.png"); t2, _ = build_lesson(tmp, b); tg_photo(b, "PREVIEW (not posted)\n\n" + t2)
     try:
         c = os.path.join(tdir, "preview-close.png"); t3, _ = build_close(c); tg_photo(c, "PREVIEW (not posted)\n\n" + t3)
@@ -592,7 +642,15 @@ def mode_check(st):
         s = get_snapshot(); out.append("✅ NGN Market: ASI {:,.2f} on {}".format(s["asi"], s["date"]))
     except Exception as e:
         out.append("❌ NGN Market: %s" % e)
-    for name, fn in (("Naira rate", get_naira), ("Bitcoin", get_bitcoin), ("Brent oil", get_brent)):
+    try:
+        r, dt = get_naira_cbn(); out.append("✅ Naira (CBN official): ₦{:,.2f} on {}".format(r, dt))
+    except Exception as e:
+        out.append("❌ Naira (CBN official): %s" % e)
+    try:
+        out.append("ℹ️ Naira (NGN Market feed, not used on cards): ₦{:,.2f}".format(get_naira_ngn()))
+    except Exception as e:
+        out.append("ℹ️ NGN Market forex: %s" % e)
+    for name, fn in (("Bitcoin", get_bitcoin), ("Brent oil", get_brent)):
         try:
             out.append("✅ %s: %s" % (name, fn()))
         except Exception as e:
