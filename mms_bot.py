@@ -6,6 +6,7 @@ Modes (python mms_bot.py <mode>):
   morning  - schedule the 7:30am Morning Market Card + 12:30pm Investing Lesson
   close    - schedule the 4:30pm Market Close Card (only on NGX trading days)
   evening  - send you a Telegram "investor story" helper to post yourself
+  approvals- (APPROVAL_MODE=telegram) read your Post/Skip taps and schedule approved cards
 
 Posts go to X through Buffer (free plan: 15 posts a week; this bot uses 15).
 Secrets (GitHub > Settings > Secrets and variables > Actions):
@@ -32,6 +33,12 @@ TG_CHAT = os.environ.get("TELEGRAM_CHAT_ID", "").strip()
 REPO = os.environ.get("GITHUB_REPOSITORY", "ABEDIKINGSLEY/markets-made-simple")
 FORCE = os.environ.get("FORCE", "") == "1"          # run even at weekends / if already done
 NO_GIT = os.environ.get("NO_GIT", "") == "1"        # local testing only
+# auto     = posts automatically; you can delete it in Buffer before it goes out
+# buffer   = saved as a Buffer DRAFT; you open Buffer and tap Schedule
+# telegram = sent to Telegram with Post / Skip buttons; nothing posts without your tap
+APPROVAL_MODE = (os.environ.get("APPROVAL_MODE", "") or "auto").strip().lower()
+if APPROVAL_MODE not in ("auto", "buffer", "telegram"):
+    APPROVAL_MODE = "auto"
 
 NGN_BASE = "https://api.ngnmarket.com/v1"
 BUFFER_GQL = "https://api.buffer.com"
@@ -394,17 +401,55 @@ CREATE = """mutation CreatePost($input: CreatePostInput!) {
 }"""
 
 
-def buffer_schedule(st, text, image_path, when):
+def buffer_prepare(st, image_path):
+    """Publish the image in the repo and upload it to Buffer. Returns the asset id."""
     org, chan = buffer_ids(st)
     sha = commit_and_push("cards %s" % now().strftime("%Y-%m-%d %H:%M"))
-    aid = buffer_upload(org, raw_url(sha, image_path), os.path.basename(image_path))
+    return buffer_upload(org, raw_url(sha, image_path), os.path.basename(image_path))
+
+
+def buffer_create(st, text, asset_id, when, draft=False):
+    org, chan = buffer_ids(st)
     due = max(when, now() + timedelta(minutes=3)).astimezone(timezone.utc)
     inp = {"text": text, "channelId": chan, "schedulingType": "automatic", "mode": "customScheduled",
-           "dueAt": due.strftime("%Y-%m-%dT%H:%M:%S.000Z"), "assets": [{"image": {"id": aid}}]}
+           "dueAt": due.strftime("%Y-%m-%dT%H:%M:%S.000Z"), "assets": [{"image": {"id": asset_id}}]}
+    if draft:
+        inp["saveToDraft"] = True
     res = gql(CREATE, {"input": inp})["createPost"]
     if res.get("__typename") != "PostActionSuccess":
         raise RuntimeError("Buffer refused the post: %s" % res.get("message"))
-    return res["post"]
+    post = res["post"]; post["_due_local"] = due.astimezone(LAGOS)
+    return post
+
+
+def buffer_schedule(st, text, image_path, when):
+    return buffer_create(st, text, buffer_prepare(st, image_path), when)
+
+
+def hm(dt):
+    return dt.strftime("%-I:%M%p").lower()
+
+
+def deliver(st, key, label, text, path, when, alerts=None):
+    """Send a card out according to APPROVAL_MODE."""
+    note = ("\n\n⚠️ " + "\n⚠️ ".join(alerts)) if alerts else ""
+    aid = buffer_prepare(st, path)
+    if APPROVAL_MODE == "auto":
+        post = buffer_create(st, text, aid, when)
+        tg_photo(path, "✅ %s posts on X at %s. Something wrong? Open Buffer, go to Queue and delete it before then.%s\n\n%s"
+                 % (label, hm(post["_due_local"]), note, text))
+    elif APPROVAL_MODE == "buffer":
+        buffer_create(st, text, aid, when, draft=True)
+        tg_photo(path, "📝 %s saved as a DRAFT in Buffer (planned for %s). To post it: open Buffer, go to Drafts, tap the post, then Schedule.%s\n\n%s"
+                 % (label, hm(max(when, now())), note, text))
+    else:
+        pid = "%s-%s" % (now().strftime("%Y%m%d"), key)
+        st.setdefault("pending", {})[pid] = {"text": text, "asset": aid, "due": when.isoformat(), "label": label}
+        save_state(st)
+        kb = {"inline_keyboard": [[{"text": "✅ Post it", "callback_data": "ok|" + pid},
+                                   {"text": "❌ Skip", "callback_data": "no|" + pid}]]}
+        tg_photo(path, "👀 Approve %s for %s?%s\n\nTap a button below. Nothing posts without your OK.\n\n%s"
+                 % (label, hm(max(when, now())), note, text), markup=kb)
 
 
 # ------------------------------------------------------------------ Telegram
@@ -417,12 +462,13 @@ def tg_text(msg):
         log("telegram failed:", e)
 
 
-def tg_photo(path, caption=""):
-    if not (TG_TOKEN and TG_CHAT): log("[telegram photo]", path); return
+def tg_photo(path, caption="", markup=None):
+    if not (TG_TOKEN and TG_CHAT): log("[telegram photo]", path, markup); return
     try:
+        data = {"chat_id": TG_CHAT, "caption": caption[:1000]}
+        if markup: data["reply_markup"] = json.dumps(markup)
         with open(path, "rb") as f:
-            http("POST", "https://api.telegram.org/bot%s/sendPhoto" % TG_TOKEN,
-                 data={"chat_id": TG_CHAT, "caption": caption[:1000]}, files={"photo": f}, timeout=60)
+            http("POST", "https://api.telegram.org/bot%s/sendPhoto" % TG_TOKEN, data=data, files={"photo": f}, timeout=60)
     except Exception as e:
         log("telegram photo failed:", e)
 
@@ -488,12 +534,23 @@ def build_morning(st, path, alerts):
 
 
 def build_lesson(st, path):
+    """Lessons run in order forever. After the last one they come back as numbered recaps
+    (e.g. #36, a recap of #6) with fresh wording, because X rejects identical repeat posts."""
     lessons = json.load(open(LESSONS_FILE))
-    i = st.get("lesson_index", 0) % len(lessons)
-    L = lessons[i]
-    render.lesson_card(path, i + 1, L)
-    text = "Investing Lesson #%d: %s\n\n%s.\n\n#InvestingTips #NGX #PersonalFinance" % (i + 1, L["title"], L["subtitle"])
-    return text[:280], i
+    total = st.get("lesson_index", 0)
+    i = total % len(lessons); rnd = total // len(lessons)
+    L = dict(lessons[i]); n = total + 1
+    if rnd == 0:
+        render.lesson_card(path, n, L)
+        text = "Investing Lesson #%d: %s\n\n%s.\n\n#InvestingTips #NGX #PersonalFinance" % (n, L["title"], L["subtitle"])
+    else:
+        hooks = ["Back to basics", "Worth repeating", "In case you missed it", "Quick refresher"]
+        hook = hooks[(rnd - 1) % len(hooks)]
+        L["subtitle"] = "%s: a recap of Lesson #%d" % (hook, i + 1)
+        render.lesson_card(path, n, L)
+        text = "Investing Lesson #%d (%s, recap of #%d): %s\n\n%s.\n\n#InvestingTips #NGX #PersonalFinance" % (
+            n, hook.lower(), i + 1, L["title"], lessons[i]["subtitle"])
+    return text[:280], total
 
 
 def build_close(path):
@@ -542,18 +599,13 @@ def mode_morning(st):
     if FORCE or not done_today(st, "morning"):
         p = os.path.join(POSTS_DIR, stamp + "-morning.png"); alerts = []
         text = build_morning(st, p, alerts)
-        post = buffer_schedule(st, text, p, at(*POST_TIMES["morning"]))
+        deliver(st, "morning", "Morning Market Card", text, p, at(*POST_TIMES["morning"]), alerts)
         mark(st, "morning"); save_state(st)
-        log("morning card scheduled", post)
-        note = ("\n\n⚠️ " + "\n⚠️ ".join(alerts)) if alerts else ""
-        tg_photo(p, "✅ Morning card goes out at 7:30am. Wrong? Delete it in Buffer → Queue before then.%s\n\n%s" % (note, text))
     if FORCE or not done_today(st, "lesson"):
         p = os.path.join(POSTS_DIR, stamp + "-lesson.png")
-        text, i = build_lesson(st, p)
-        post = buffer_schedule(st, text, p, at(*POST_TIMES["lesson"]))
-        st["lesson_index"] = i + 1; mark(st, "lesson"); save_state(st)
-        log("lesson scheduled", post)
-        tg_photo(p, "✅ Lesson #%d scheduled for 12:30pm" % (i + 1))
+        text, total = build_lesson(st, p)
+        deliver(st, "lesson", "Investing Lesson #%d" % (total + 1), text, p, at(*POST_TIMES["lesson"]))
+        st["lesson_index"] = total + 1; mark(st, "lesson"); save_state(st)
     commit_and_push("state %s" % stamp)
 
 
@@ -571,10 +623,8 @@ def mode_close(st):
         return
     p = os.path.join(POSTS_DIR, stamp + "-close.png")
     text, _ = build_close(p)
-    post = buffer_schedule(st, text, p, at(*POST_TIMES["close"]))
+    deliver(st, "close", "Market Close Card", text, p, at(*POST_TIMES["close"]))
     mark(st, "close"); save_state(st); commit_and_push("state %s close" % stamp)
-    log("close card scheduled", post)
-    tg_photo(p, "✅ Market Close Card goes out at 4:30pm. Wrong? Delete it in Buffer → Queue before then.\n\n" + text)
 
 
 def headlines(limit=6):
@@ -631,6 +681,51 @@ def mode_preview(st):
     log("preview done", stamp)
 
 
+def tg_api(method, **data):
+    r = http("POST", "https://api.telegram.org/bot%s/%s" % (TG_TOKEN, method), data=data)
+    return r.json()
+
+
+def mode_approvals(st):
+    """Read your Post/Skip taps from Telegram and act on them. Runs every 15 minutes in the day."""
+    pend = st.get("pending") or {}
+    if not pend:
+        log("nothing waiting for approval"); return
+    if not (TG_TOKEN and TG_CHAT):
+        raise RuntimeError("Telegram secrets are missing, so approvals can't be read")
+    res = tg_api("getUpdates", offset=str(st.get("tg_offset", 0)), timeout="0",
+                 allowed_updates=json.dumps(["callback_query", "message"]))
+    changed = False
+    for u in res.get("result", []):
+        st["tg_offset"] = u["update_id"] + 1; changed = True
+        cq = u.get("callback_query")
+        if not cq or str(cq.get("message", {}).get("chat", {}).get("id")) != str(TG_CHAT):
+            continue
+        action, _, pid = (cq.get("data") or "").partition("|")
+        item = pend.get(pid)
+        if not item:
+            tg_api("answerCallbackQuery", callback_query_id=cq["id"], text="Already handled or expired"); continue
+        if action == "ok":
+            try:
+                post = buffer_create(st, item["text"], item["asset"], datetime.fromisoformat(item["due"]))
+                tg_api("answerCallbackQuery", callback_query_id=cq["id"], text="Scheduled ✅")
+                tg_text("✅ Approved: %s posts on X at %s." % (item["label"], hm(post["_due_local"])))
+            except Exception as e:
+                tg_api("answerCallbackQuery", callback_query_id=cq["id"], text="Problem, see message")
+                tg_text("⚠️ Could not schedule %s: %s" % (item["label"], e)); continue
+        else:
+            tg_api("answerCallbackQuery", callback_query_id=cq["id"], text="Skipped")
+            tg_text("❌ Skipped: %s will not be posted." % item["label"])
+        pend.pop(pid, None)
+    for pid, item in list(pend.items()):
+        if now() > datetime.fromisoformat(item["due"]) + timedelta(hours=4):
+            pend.pop(pid); changed = True
+            tg_text("⌛ No answer for %s, so it was not posted." % item["label"])
+    st["pending"] = pend
+    if changed:
+        save_state(st); commit_and_push("approvals %s" % now().strftime("%Y-%m-%d %H:%M"))
+
+
 def mode_check(st):
     out = []
     try:
@@ -657,6 +752,7 @@ def mode_check(st):
             out.append("⚠️ %s: %s (card will skip this row)" % (name, e))
     t = get_tbill(st)
     out.append("✅ T-bill: %s" % t if t else "⚠️ T-bill: not found yet (row skipped until found)")
+    out.append("ℹ️ Approval mode: %s" % APPROVAL_MODE)
     msg = "Markets Made Simple bot check\n\n" + "\n".join(out)
     log(msg); tg_text(msg)
     commit_and_push("check")
@@ -666,7 +762,7 @@ def main():
     mode = (sys.argv[1] if len(sys.argv) > 1 else "check").strip().lower()
     st = load_state()
     fn = {"morning": mode_morning, "close": mode_close, "evening": mode_evening,
-          "preview": mode_preview, "check": mode_check}.get(mode)
+          "preview": mode_preview, "check": mode_check, "approvals": mode_approvals}.get(mode)
     if not fn:
         print(__doc__); sys.exit(2)
     try:
