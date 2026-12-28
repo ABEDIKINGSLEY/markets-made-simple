@@ -1,0 +1,64 @@
+name: Markets Made Simple
+
+on:
+  schedule:
+    # Times are UTC. Lagos = UTC+1.
+    - cron: '45 5 * * 1-5'    # 6:45am Lagos  -> schedules 7:30am card + 12:30pm lesson
+    - cron: '40 6 * * 1-5'    # 7:40am Lagos  -> backup run (does nothing if already done)
+    - cron: '20 15 * * 1-5'   # 4:20pm Lagos  -> Market Close Card (after the 4pm close)
+    - cron: '0 16 * * 1-5'    # 5:00pm Lagos  -> retry if NGX data was late
+    - cron: '10 17 * * 1-5'   # 6:10pm Lagos  -> last close retry + evening Telegram helper
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'What to run'
+        type: choice
+        options: [check, preview, morning, close, evening]
+        default: check
+      force:
+        description: 'Force (run even at weekends / if already done today)'
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: markets-made-simple
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install cairo and fonts
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libcairo2 fontconfig
+          mkdir -p ~/.fonts && cp fonts/*.ttf ~/.fonts/ && fc-cache -f
+
+      - name: Install Python packages
+        run: pip install -q -r requirements.txt
+
+      - name: Run the bot
+        env:
+          BUFFER_API_KEY: ${{ secrets.BUFFER_API_KEY }}
+          NGN_API_KEY: ${{ secrets.NGN_API_KEY }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          FORCE: ${{ inputs.force && '1' || '' }}
+        run: |
+          S="${{ github.event.schedule }}"
+          case "$S" in
+            "45 5 * * 1-5"|"40 6 * * 1-5") python mms_bot.py morning ;;
+            "20 15 * * 1-5"|"0 16 * * 1-5") python mms_bot.py close ;;
+            "10 17 * * 1-5") python mms_bot.py close || true; python mms_bot.py evening ;;
+            *) python mms_bot.py "${{ inputs.mode }}" ;;
+          esac
